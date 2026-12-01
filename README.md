@@ -1,6 +1,8 @@
 # Qontinui MCP Server (Python)
 
-MCP server for Qontinui visual automation - enables AI-powered workflow generation and execution.
+MCP server for the [`qontinui`](https://github.com/qontinui/qontinui) library: it lets an AI agent search the library's action catalogue, validate and generate workflows, and (when the library is installed) run them against a screen.
+
+Qontinui is a **software factory**: AI agents develop software autonomously and in parallel against a digital twin of the software-development process, governed by served policy, gates and evidence. It started as model-based GUI automation, and `qontinui` is the one repo that still does GUI automation. This server exposes that origin capability to agents; it is not the factory's control surface (see [`qontinui-mcp`](https://github.com/qontinui/qontinui-mcp) for the runner).
 
 ## Features
 
@@ -16,6 +18,15 @@ MCP server for Qontinui visual automation - enables AI-powered workflow generati
 - **validate_workflow** - Validate workflow structure with cycle detection
 - **create_workflow** - Create workflow from action steps
 - **generate_workflow** - Generate workflow from natural language description
+
+### Expectation Tools
+- **validate_expectations** - Validate a workflow expectations configuration (success criteria, checkpoints, OCR assertions); see [docs/expectations-schema.md](docs/expectations-schema.md)
+- **evaluate_expectations** - Evaluate expectations against execution results
+- **evaluate_checkpoint** - Evaluate a single checkpoint
+- **capture_checkpoint** - Capture a screenshot, run OCR and evaluate the checkpoint in one call
+
+### Event Tools
+- **search_events** - Search recorded events (needs the optional `events` extra: `poetry install -E events`)
 
 ### Execution Tools (requires qontinui library)
 - **run_automation** - Execute automation scripts
