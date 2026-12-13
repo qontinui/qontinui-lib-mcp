@@ -10,8 +10,8 @@ repos:
       - id: check-toml
       - id: debug-statements
 
-  # Keep rev equal to the ruff version in poetry.lock, so the hook and
-  # `poetry run ruff` agree.
+  # Keep rev equal to the ruff version locked in poetry.lock, so the hook
+  # runs the same ruff as the project's dev environment.
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.1.15
     hooks:
