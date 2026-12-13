@@ -33,7 +33,7 @@ This repository follows these conventions:
 - Edit existing files in preference to creating new ones; keep changes scoped to the task.
 - No comments unless the *why* is non-obvious. Don't narrate what well-named code already says.
 - No backwards-compatibility shims unless explicitly requested.
-- Format with `ruff format`, lint with `ruff check`, and type-check with `mypy src/` (strict). The README's Development section has the exact commands.
+- Format with `ruff format`, lint with `ruff check`, and type-check with `mypy src/` (strict). The README's Development section has the exact commands. `pre-commit` is not a project dependency (install it with `pipx install pre-commit`); `pre-commit install` then runs the same ruff (pinned to the version in `poetry.lock`) on every commit; it does not run mypy.
 - This repository has no CI workflow and no test suite yet, so nothing checks a pull request automatically: run those three checks yourself before opening one.
 
 ## Submitting a change
