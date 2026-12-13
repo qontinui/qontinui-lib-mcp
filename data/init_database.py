@@ -128,7 +128,8 @@ def test_database_stats(conn: sqlite3.Connection) -> None:
     cursor = conn.cursor()
 
     # Table counts
-    stats = cursor.execute("""
+    stats = cursor.execute(
+        """
         SELECT 'Nodes' as table_name, COUNT(*) as count FROM nodes
         UNION ALL
         SELECT 'FTS5 Index', COUNT(*) FROM nodes_fts
@@ -136,19 +137,22 @@ def test_database_stats(conn: sqlite3.Connection) -> None:
         SELECT 'Templates', COUNT(*) FROM templates
         UNION ALL
         SELECT 'Node Usage', COUNT(*) FROM node_usage
-    """).fetchall()
+    """
+    ).fetchall()
 
     print("\nTable Counts:")
     for stat in stats:
         print(f"  {stat['table_name']}: {stat['count']}")
 
     # Category breakdown
-    categories = cursor.execute("""
+    categories = cursor.execute(
+        """
         SELECT category, COUNT(*) as count
         FROM nodes
         GROUP BY category
         ORDER BY count DESC
-    """).fetchall()
+    """
+    ).fetchall()
 
     print("\nNodes by Category:")
     for cat in categories:
@@ -160,9 +164,11 @@ def test_database_stats(conn: sqlite3.Connection) -> None:
         print(f"\nDatabase Size: {size_kb:.2f} KB")
 
     # FTS5 index info
-    fts_info = cursor.execute("""
+    fts_info = cursor.execute(
+        """
         SELECT * FROM nodes_fts WHERE nodes_fts MATCH 'click'
-    """).fetchall()
+    """
+    ).fetchall()
     print(f"\nFTS5 Index Operational: ✓ ({len(fts_info)} matches for 'click')")
 
 
@@ -177,9 +183,11 @@ def test_common_queries(conn: sqlite3.Connection) -> None:
     # 1. Get all action nodes
     print("\n1. Get all action nodes:")
     start = time.perf_counter()
-    results = cursor.execute("""
+    results = cursor.execute(
+        """
         SELECT type, name FROM nodes WHERE category = 'action'
-    """).fetchall()
+    """
+    ).fetchall()
     duration_ms = (time.perf_counter() - start) * 1000
     print(f"  Found {len(results)} action nodes in {duration_ms:.2f}ms")
     for row in results[:3]:
@@ -188,9 +196,11 @@ def test_common_queries(conn: sqlite3.Connection) -> None:
     # 2. Get popular nodes
     print("\n2. Get popular nodes:")
     start = time.perf_counter()
-    results = cursor.execute("""
+    results = cursor.execute(
+        """
         SELECT * FROM popular_nodes LIMIT 5
-    """).fetchall()
+    """
+    ).fetchall()
     duration_ms = (time.perf_counter() - start) * 1000
     print(f"  Top 5 popular nodes in {duration_ms:.2f}ms:")
     for row in results:
@@ -199,9 +209,11 @@ def test_common_queries(conn: sqlite3.Connection) -> None:
     # 3. Get recent nodes
     print("\n3. Get recent nodes:")
     start = time.perf_counter()
-    results = cursor.execute("""
+    results = cursor.execute(
+        """
         SELECT * FROM recent_nodes LIMIT 5
-    """).fetchall()
+    """
+    ).fetchall()
     duration_ms = (time.perf_counter() - start) * 1000
     print(f"  Top 5 recent nodes in {duration_ms:.2f}ms:")
     for row in results:
@@ -210,12 +222,14 @@ def test_common_queries(conn: sqlite3.Connection) -> None:
     # 4. Get popular templates
     print("\n4. Get popular templates:")
     start = time.perf_counter()
-    results = cursor.execute("""
+    results = cursor.execute(
+        """
         SELECT name, category, usage_count
         FROM templates
         ORDER BY usage_count DESC
         LIMIT 5
-    """).fetchall()
+    """
+    ).fetchall()
     duration_ms = (time.perf_counter() - start) * 1000
     print(f"  Top 5 templates in {duration_ms:.2f}ms:")
     for row in results:
@@ -224,12 +238,14 @@ def test_common_queries(conn: sqlite3.Connection) -> None:
     # 5. Search with tags
     print("\n5. Search nodes with 'automation' tag:")
     start = time.perf_counter()
-    results = cursor.execute("""
+    results = cursor.execute(
+        """
         SELECT n.type, n.name
         FROM nodes n
         JOIN nodes_fts fts ON n.rowid = fts.rowid
         WHERE nodes_fts MATCH 'tags:automation'
-    """).fetchall()
+    """
+    ).fetchall()
     duration_ms = (time.perf_counter() - start) * 1000
     print(f"  Found {len(results)} nodes in {duration_ms:.2f}ms")
 
@@ -244,62 +260,72 @@ def test_advanced_search(conn: sqlite3.Connection) -> None:
 
     # 1. Phrase search
     print("\n1. Phrase search: '\"click element\"'")
-    results = cursor.execute("""
+    results = cursor.execute(
+        """
         SELECT n.type, n.name, bm25(nodes_fts) as rank
         FROM nodes n
         JOIN nodes_fts fts ON n.rowid = fts.rowid
         WHERE nodes_fts MATCH '"click element"'
         ORDER BY rank
-    """).fetchall()
+    """
+    ).fetchall()
     print(f"  Results: {len(results)}")
     if results:
         print(f"  Top: {results[0]['type']} (rank: {results[0]['rank']:.4f})")
 
     # 2. Boolean AND
     print("\n2. Boolean AND: 'click AND button'")
-    results = cursor.execute("""
+    results = cursor.execute(
+        """
         SELECT n.type, n.name, bm25(nodes_fts) as rank
         FROM nodes n
         JOIN nodes_fts fts ON n.rowid = fts.rowid
         WHERE nodes_fts MATCH 'click AND button'
         ORDER BY rank
-    """).fetchall()
+    """
+    ).fetchall()
     print(f"  Results: {len(results)}")
 
     # 3. Boolean OR
     print("\n3. Boolean OR: 'click OR type'")
-    results = cursor.execute("""
+    results = cursor.execute(
+        """
         SELECT n.type, n.name, bm25(nodes_fts) as rank
         FROM nodes n
         JOIN nodes_fts fts ON n.rowid = fts.rowid
         WHERE nodes_fts MATCH 'click OR type'
         ORDER BY rank
         LIMIT 5
-    """).fetchall()
+    """
+    ).fetchall()
     print(f"  Results: {len(results)} (showing top 5)")
     for row in results:
         print(f"    - {row['type']}: {row['name']} (rank: {row['rank']:.4f})")
 
     # 4. Boolean NOT
     print("\n4. Boolean NOT: 'click NOT right'")
-    results = cursor.execute("""
+    results = cursor.execute(
+        """
         SELECT n.type, n.name, bm25(nodes_fts) as rank
         FROM nodes n
         JOIN nodes_fts fts ON n.rowid = fts.rowid
         WHERE nodes_fts MATCH 'click NOT right'
         ORDER BY rank
-    """).fetchall()
+    """
+    ).fetchall()
     print(f"  Results: {len(results)}")
 
     # 5. Field-specific search
     print("\n5. Field-specific: 'name:click'")
-    results = cursor.execute("""
+    results = cursor.execute(
+        """
         SELECT n.type, n.name, bm25(nodes_fts) as rank
         FROM nodes n
         JOIN nodes_fts fts ON n.rowid = fts.rowid
         WHERE nodes_fts MATCH 'name:click'
         ORDER BY rank
-    """).fetchall()
+    """
+    ).fetchall()
     print(f"  Results: {len(results)}")
     if results:
         print(f"  Matches: {', '.join(row['type'] for row in results)}")
@@ -340,9 +366,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Initialize qontinui-mcp database")
     parser.add_argument("--force", action="store_true", help="Force recreate database")
     parser.add_argument("--test", action="store_true", help="Run tests after init")
-    parser.add_argument(
-        "--test-only", action="store_true", help="Only run tests (don't init)"
-    )
+    parser.add_argument("--test-only", action="store_true", help="Only run tests (don't init)")
 
     args = parser.parse_args()
 
