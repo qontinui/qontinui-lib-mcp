@@ -43,3 +43,10 @@ python_version = "3.12"
 strict = true
 warn_return_any = true
 warn_unused_ignores = true
+
+# Optional runtime dependencies: the qontinui library (execution, OCR and
+# expectations tools) and its imaging stack are imported lazily inside
+# try/except and are not dev dependencies, so strict mypy cannot resolve them.
+[[tool.mypy.overrides]]
+module = ["qontinui.*", "PIL.*", "pytesseract.*", "numpy.*"]
+ignore_missing_imports = true
