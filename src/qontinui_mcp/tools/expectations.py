@@ -6,6 +6,7 @@ workflow configuration.
 
 from __future__ import annotations
 
+import ast
 import logging
 import time
 from dataclasses import dataclass, field
@@ -299,6 +300,78 @@ def evaluate_checkpoint(
     )
 
 
+_COUNT_NAMES = frozenset(
+    {"total_actions", "successful_actions", "failed_actions", "skipped_actions", "match_count"}
+)
+_SET_NAMES = frozenset({"states_reached", "checkpoints_passed", "checkpoints_failed"})
+
+# Far longer than any condition needs, and short enough to check and evaluate at once
+_MAX_CONDITION_LENGTH = 1000
+
+
+def _is_set(node: ast.expr) -> bool:
+    """Whether a part of a custom condition can only give a set of names."""
+    match node:
+        case ast.Name(id=name):
+            return name in _SET_NAMES
+        case ast.Set(elts=elts):
+            return all(isinstance(item, ast.Constant) for item in elts)
+        case ast.BinOp(op=ast.BitAnd() | ast.BitOr() | ast.BitXor() | ast.Sub()):
+            return _is_set(node.left) and _is_set(node.right)
+        case _:
+            return False
+
+
+def _is_number(node: ast.expr) -> bool:
+    """Whether a part of a custom condition can only give a number."""
+    match node:
+        case ast.Constant(value=int() | float()):
+            return True
+        case ast.Name(id=name):
+            return name in _COUNT_NAMES
+        case ast.Call(func=ast.Name(id="len"), args=[counted], keywords=[]):
+            return _is_set(counted)
+        case ast.UnaryOp(op=ast.USub(), operand=operand):
+            return _is_number(operand)
+        case ast.BinOp(op=ast.Add() | ast.Sub() | ast.Mult() | ast.Div() | ast.FloorDiv() | ast.Mod()):
+            return _is_number(node.left) and _is_number(node.right)
+        case _:
+            return False
+
+
+def _check_condition(node: ast.expr, names: frozenset[str]) -> None:
+    """Refuse a custom condition that does more than compare the values of a run.
+
+    The condition comes from the caller and is evaluated, and emptying __builtins__
+    does not stop an attribute chain from reaching them again. Arithmetic is limited to
+    numbers, so that no value of a condition grows large.
+
+    Raises:
+        ValueError: If a part of the condition is not allowed
+    """
+    match node:
+        case ast.Constant(value=bool() | int() | float() | str()):
+            return
+        case ast.Name(id=name) if name in names:
+            return
+        case ast.BoolOp(values=values):
+            for value in values:
+                _check_condition(value, names)
+        case ast.UnaryOp(op=ast.Not(), operand=operand):
+            _check_condition(operand, names)
+        case ast.Compare(left=left, comparators=comparators):
+            for part in (left, *comparators):
+                _check_condition(part, names)
+        case ast.List(elts=elts) | ast.Tuple(elts=elts) if all(
+            isinstance(item, ast.Constant) for item in elts
+        ):
+            return
+        case _ if _is_number(node) or _is_set(node):
+            return
+        case _:
+            raise ValueError(f"{ast.unparse(node)} is not allowed")
+
+
 def evaluate_success_criteria(
     criteria: SuccessCriterion,
     execution_stats: dict[str, Any],
@@ -375,28 +448,27 @@ def evaluate_success_criteria(
                 detail = f"Missing states: {sorted(missing)} (reached: {sorted(reached)})"
 
         elif ctype == SuccessCriteriaType.CUSTOM:
-            # Safe evaluation of custom condition
             condition = criteria.custom_condition or ""
             try:
-                import ast
-
-                # Create safe evaluation context
                 context = {
-                    "total_actions": execution_stats.get("total_actions", 0),
-                    "successful_actions": execution_stats.get("successful_actions", 0),
-                    "failed_actions": execution_stats.get("failed_actions", 0),
-                    "skipped_actions": execution_stats.get("skipped_actions", 0),
-                    "match_count": execution_stats.get("match_count", 0),
+                    "total_actions": int(execution_stats.get("total_actions", 0)),
+                    "successful_actions": int(execution_stats.get("successful_actions", 0)),
+                    "failed_actions": int(execution_stats.get("failed_actions", 0)),
+                    "skipped_actions": int(execution_stats.get("skipped_actions", 0)),
+                    "match_count": int(execution_stats.get("match_count", 0)),
                     "states_reached": execution_stats.get("states_reached", set()),
                     "checkpoints_passed": execution_stats.get("checkpoints_passed", set()),
                     "checkpoints_failed": execution_stats.get("checkpoints_failed", set()),
                 }
 
                 # Parse and evaluate
+                if len(condition) > _MAX_CONDITION_LENGTH:
+                    raise ValueError(f"it is longer than {_MAX_CONDITION_LENGTH} characters")
                 parsed = ast.parse(condition, mode="eval")
+                _check_condition(parsed.body, frozenset(context))
                 result = eval(
                     compile(parsed, "<custom>", "eval"),
-                    {"__builtins__": {}},
+                    {"__builtins__": {}, "len": len},
                     context,
                 )
                 passed = bool(result)
@@ -424,7 +496,9 @@ def evaluate_workflow_expectations(
     execution_stats: dict[str, Any],
     checkpoint_results: list[CheckpointResult] | None = None,
 ) -> ExpectationsEvaluationResult:
-    """Evaluate all expectations for a workflow.
+    """Evaluate a workflow's success criteria and checkpoint results.
+
+    The global settings and checkpoint definitions of the expectations are not read.
 
     Args:
         workflow_id: ID of the workflow being evaluated
