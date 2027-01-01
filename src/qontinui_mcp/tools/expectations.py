@@ -309,6 +309,18 @@ _SET_NAMES = frozenset({"states_reached", "checkpoints_passed", "checkpoints_fai
 _MAX_CONDITION_LENGTH = 1000
 
 
+def _count(execution_stats: dict[str, Any], name: str) -> int | float:
+    """The count of a run that a custom condition reads under a name, as given.
+
+    Raises:
+        ValueError: If the count is not a number
+    """
+    value = execution_stats.get(name, 0)
+    if not isinstance(value, int | float):
+        raise ValueError(f"{name} is not a number")
+    return value
+
+
 def _is_set(node: ast.expr) -> bool:
     """Whether a part of a custom condition can only give a set of names."""
     match node:
@@ -333,7 +345,9 @@ def _is_number(node: ast.expr) -> bool:
             return _is_set(counted)
         case ast.UnaryOp(op=ast.USub(), operand=operand):
             return _is_number(operand)
-        case ast.BinOp(op=ast.Add() | ast.Sub() | ast.Mult() | ast.Div() | ast.FloorDiv() | ast.Mod()):
+        case ast.BinOp(
+            op=ast.Add() | ast.Sub() | ast.Mult() | ast.Div() | ast.FloorDiv() | ast.Mod()
+        ):
             return _is_number(node.left) and _is_number(node.right)
         case _:
             return False
@@ -451,11 +465,11 @@ def evaluate_success_criteria(
             condition = criteria.custom_condition or ""
             try:
                 context = {
-                    "total_actions": int(execution_stats.get("total_actions", 0)),
-                    "successful_actions": int(execution_stats.get("successful_actions", 0)),
-                    "failed_actions": int(execution_stats.get("failed_actions", 0)),
-                    "skipped_actions": int(execution_stats.get("skipped_actions", 0)),
-                    "match_count": int(execution_stats.get("match_count", 0)),
+                    "total_actions": _count(execution_stats, "total_actions"),
+                    "successful_actions": _count(execution_stats, "successful_actions"),
+                    "failed_actions": _count(execution_stats, "failed_actions"),
+                    "skipped_actions": _count(execution_stats, "skipped_actions"),
+                    "match_count": _count(execution_stats, "match_count"),
                     "states_reached": execution_stats.get("states_reached", set()),
                     "checkpoints_passed": execution_stats.get("checkpoints_passed", set()),
                     "checkpoints_failed": execution_stats.get("checkpoints_failed", set()),

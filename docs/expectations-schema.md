@@ -301,7 +301,7 @@ interface RequiredStatesCriteria {
 
 #### 6. Custom Condition
 
-Advanced: Evaluate a custom Python expression against execution state.
+Advanced: Evaluate a Python-like condition against the results of the run. Only comparisons, `and` / `or` / `not`, number, string and boolean constants, list, tuple and set literals of constants, `+ - * / // %` and unary minus on numbers, set operations (`&`, `|`, `-`, `^`) and `len()` of a set are allowed. A condition is at most 1000 characters. Anything else fails the criterion with an error.
 
 ```typescript
 interface CustomCriteria {
@@ -316,17 +316,17 @@ interface CustomCriteria {
 ```json
 {
   "type": "custom",
-  "custom_condition": "len(matches) >= 5 and failures == 0",
+  "custom_condition": "match_count >= 5 and failed_actions == 0",
   "description": "At least 5 matches found with no failures"
 }
 ```
 
 **Available Variables in Custom Condition:**
 
-- `matches` - List of all Match objects from FIND actions
-- `failures` - Number of failed actions
-- `states` - List of visited state names
-- `duration_ms` - Total execution time
+- `total_actions`, `successful_actions`, `failed_actions`, `skipped_actions` - Action counts
+- `match_count` - Number of matches
+- `states_reached` - Set of state names reached
+- `checkpoints_passed`, `checkpoints_failed` - Sets of checkpoint names
 
 **Use Cases:**
 - Complex validation logic

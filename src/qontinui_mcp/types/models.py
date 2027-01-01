@@ -252,7 +252,7 @@ class SuccessCriteriaType(str, Enum):
     """Must reach all specified states."""
 
     CUSTOM = "custom"
-    """Custom Python expression evaluated against execution state."""
+    """Restricted condition over the run's counts and sets."""
 
 
 class SuccessCriterion(BaseModel):
