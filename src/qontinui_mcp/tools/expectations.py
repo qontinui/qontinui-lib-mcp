@@ -1,8 +1,7 @@
 """Expectations evaluation tools for workflow validation.
 
 These tools evaluate success criteria and checkpoint assertions from
-workflow configuration, integrating with qontinui's CheckpointService
-and SuccessCriteriaEvaluator when available.
+workflow configuration.
 """
 
 from __future__ import annotations
@@ -25,27 +24,6 @@ from ..types.models import (
 )
 
 logger = logging.getLogger(__name__)
-
-# Try to import qontinui components
-QONTINUI_AVAILABLE = False
-try:
-    from qontinui.checkpointing import (
-        CheckpointService,  # noqa: F401
-        CheckpointTrigger,  # noqa: F401
-    )
-    from qontinui.execution.success_criteria import (
-        SuccessCriteria as QontinuiSuccessCriteria,  # noqa: F401
-    )
-    from qontinui.execution.success_criteria import (
-        SuccessCriteriaEvaluator,  # noqa: F401
-    )
-    from qontinui.execution.success_criteria import (
-        SuccessCriteriaType as QontinuiCriteriaType,  # noqa: F401
-    )
-
-    QONTINUI_AVAILABLE = True
-except ImportError:
-    logger.warning("qontinui library not available - expectations evaluation limited")
 
 
 @dataclass
