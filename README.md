@@ -41,7 +41,7 @@ Qontinui is a **software factory**: AI agents develop software autonomously and 
 Needs Python 3.12 or later and Poetry 2.4 or later. Poetry 2.0 to 2.3 refuses the project. Poetry 1.x does not check, so run `poetry --version` first.
 
 ```bash
-cd qontinui-mcp-py
+cd qontinui-lib-mcp
 poetry install
 ```
 
@@ -63,19 +63,19 @@ Add to `~/.config/claude/claude_desktop_config.json` (Linux) or equivalent:
     "qontinui": {
       "command": "poetry",
       "args": ["run", "qontinui-mcp"],
-      "cwd": "/path/to/qontinui-mcp-py"
+      "cwd": "/path/to/qontinui-lib-mcp"
     }
   }
 }
 ```
 
-Or using the installed script:
+Or using the installed script. `poetry env info --path` prints the environment directory; on Windows the script is in `Scripts` instead of `bin`:
 
 ```json
 {
   "mcpServers": {
     "qontinui": {
-      "command": "/path/to/qontinui-mcp-py/.venv/bin/qontinui-mcp"
+      "command": "/path/to/environment/bin/qontinui-mcp"
     }
   }
 }
@@ -101,7 +101,7 @@ poetry run mypy src/
 ## Architecture
 
 ```
-qontinui-mcp-py/
+qontinui-lib-mcp/
 ├── src/qontinui_mcp/
 │   ├── __init__.py
 │   ├── server.py           # MCP server implementation
@@ -113,7 +113,10 @@ qontinui-mcp-py/
 │   ├── tools/
 │   │   ├── __init__.py
 │   │   ├── generator.py    # Workflow generation
-│   │   └── execution.py    # Automation execution
+│   │   ├── execution.py    # Automation execution
+│   │   ├── expectations.py # Expectations evaluation
+│   │   ├── ocr.py          # OCR text extraction for checkpoints
+│   │   └── events.py       # Recorded event search
 │   ├── types/
 │   │   ├── __init__.py
 │   │   └── models.py       # Pydantic models
