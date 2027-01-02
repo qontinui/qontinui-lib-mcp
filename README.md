@@ -38,6 +38,8 @@ Qontinui is a **software factory**: AI agents develop software autonomously and 
 
 ## Installation
 
+Needs Python 3.12 or later and Poetry 2.4 or later. Poetry 2.0 to 2.3 refuses the project. Poetry 1.x does not check, so run `poetry --version` first.
+
 ```bash
 cd qontinui-mcp-py
 poetry install
@@ -93,6 +95,8 @@ poetry run ruff format .
 poetry run ruff check .
 poetry run mypy src/
 ```
+
+`poetry lock` skips any release less than 14 days old. `poetry.toml` sets this, and says how to exempt a package for a newer security fix.
 
 ## Architecture
 
