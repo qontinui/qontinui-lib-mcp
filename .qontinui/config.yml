@@ -5,6 +5,7 @@ merge:
   confidence_threshold: 0.75
   escalate_paths:
   - pyproject.toml
+  - poetry.toml
   - requirements.txt
   - setup.py
   - '**/alembic/**'
